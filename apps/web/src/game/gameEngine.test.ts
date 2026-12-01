@@ -65,6 +65,15 @@ describe('игровая логика', () => {
     expect(top.ball.vy).toBeGreaterThan(0)
   })
 
+  it('учитывает полное время кадра, ограничивая только шаг физики', () => {
+    const base = createGameState({ id: 1, pattern: [] }, 0)
+    const state = withBall(base, 200, 200, 1, 0)
+    const next = advanceGame(state, 3, 100)
+
+    expect(next.ball.x).toBe(203)
+    expect(next.elapsedMs).toBe(100)
+  })
+
   it('отбивает мяч от платформы с направлением по месту попадания', () => {
     const state = withBall(createGameState({ id: 1, pattern: [] }, 0), 420, PADDLE_Y - BALL_RADIUS - 4, 0, 4)
     const next = advanceGame(state)
