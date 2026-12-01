@@ -1,0 +1,16 @@
+.board-preview { overflow: hidden; border: 6px solid #39463f; border-radius: 2px; padding: 18px; background: #202a32; }
+.board-preview__bricks { display: grid; gap: 6px; }
+.board-preview__row { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.board-preview__brick { min-width: 0; min-height: 14px; border-radius: 2px; }
+.board-preview__brick--visible { background: #4f9b71; }
+.board-preview__row:nth-child(2n) .board-preview__brick--visible { background: #d5b64c; }
+.board-preview__row:nth-child(3n) .board-preview__brick--visible { background: #d36c55; }
+.board-preview__play-area { position: relative; height: 112px; margin-top: 22px; }
+.board-preview__ball { position: absolute; top: 30px; left: 62%; width: 13px; height: 13px; border-radius: 50%; background: #f2eee0; }
+.board-preview__paddle { position: absolute; bottom: 8px; left: calc(50% - 42px); width: 84px; height: 11px; border-radius: 2px; background: #d6df64; }
+
+@media (max-width: 600px) {
+  .board-preview { padding: 14px; }
+  .board-preview__row, .board-preview__bricks { gap: 4px; }
+  .board-preview__brick { min-height: 11px; }
+}

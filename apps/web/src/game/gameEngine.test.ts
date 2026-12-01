@@ -15,7 +15,7 @@ import {
 import { levels } from '../data/levels'
 
 function withBall(state: GameState, x: number, y: number, vx: number, vy: number): GameState {
-  return { ...state, status: 'running', ball: { ...state.ball, x, y, vx, vy } }
+  return { ...state, status: 'running', ball: { ...state.ball, x, y, vx: vx * 60, vy: vy * 60 } }
 }
 
 describe('игровая логика', () => {
