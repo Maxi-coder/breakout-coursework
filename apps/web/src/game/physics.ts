@@ -37,7 +37,7 @@ export function advanceGame(state: GameState, totalLevels = 3, deltaMs = 1000 / 
   }
   if (ball.y - ball.radius <= 0) ball = { ...ball, y: ball.radius, vy: Math.abs(ball.vy) }
 
-  const elapsedMs = state.elapsedMs + frameMs
+  const elapsedMs = state.elapsedMs + Math.max(deltaMs, 0)
   if (ball.y - ball.radius > BOARD_HEIGHT) {
     const lives = Math.max(0, state.lives - 1)
 
