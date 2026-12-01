@@ -1,3 +1,5 @@
+import './GameBoardPreview.css'
+
 type GameBoardPreviewProps = {
   pattern: string[]
   label: string

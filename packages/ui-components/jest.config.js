@@ -10,7 +10,7 @@ export default {
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)'],
-  collectCoverageFrom: ['src/components/GameButton.tsx', 'src/components/StatusStat.tsx'],
+  collectCoverageFrom: ['src/components/GameButton/GameButton.tsx', 'src/components/StatusStat/StatusStat.tsx'],
   coveragePathIgnorePatterns: ['/node_modules/', '/coverage/'],
   coverageDirectory: 'coverage',
   coverageThreshold: {
