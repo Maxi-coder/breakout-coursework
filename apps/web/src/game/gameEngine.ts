@@ -1,60 +1,30 @@
+import { BALL_RADIUS, BOARD_WIDTH, PADDLE_WIDTH } from './geometry'
+import type { Ball, GameState } from './types'
 import type { Level } from '../data/levels'
 
-export const BOARD_WIDTH = 800
-export const BOARD_HEIGHT = 480
-export const PADDLE_WIDTH = 104
-export const PADDLE_HEIGHT = 12
-export const PADDLE_Y = 448
-export const BALL_RADIUS = 8
-
-export type GameStatus = 'ready' | 'running' | 'paused' | 'level-complete' | 'won' | 'lost'
-
-export type Ball = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  radius: number
-}
-
-export type Paddle = {
-  x: number
-}
-
-export type Brick = {
-  id: string
-  x: number
-  y: number
-  width: number
-  height: number
-  row: number
-  active: boolean
-}
-
-export type GameState = {
-  levelId: number
-  levelIndex: number
-  ball: Ball
-  paddle: Paddle
-  bricks: Brick[]
-  score: number
-  lives: number
-  roundScore: number
-  roundLives: number
-  status: GameStatus
-}
+export {
+  BALL_RADIUS,
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  PADDLE_HEIGHT,
+  PADDLE_WIDTH,
+  PADDLE_Y,
+} from './geometry'
+export { advanceGame } from './physics'
+export type { Ball, Brick, GameState, GameStatus, Paddle } from './types'
 
 const brickWidth = 68
 const brickHeight = 16
 const brickGap = 8
 const paddleSpeed = 36
 const initialLives = 3
+const defaultBallSpeed = 300
 
 function createBall(x: number): Ball {
   return { x, y: 430, vx: 0, vy: 0, radius: BALL_RADIUS }
 }
 
-function createBricks(pattern: string[]): Brick[] {
+function createBricks(pattern: string[]) {
   return pattern.flatMap((row, rowIndex) =>
     row.split('').flatMap((cell, columnIndex) => {
       if (cell !== '1') return []
@@ -73,7 +43,7 @@ function createBricks(pattern: string[]): Brick[] {
 }
 
 export function createGameState(
-  level: Pick<Level, 'id' | 'pattern'>,
+  level: Pick<Level, 'id' | 'pattern'> & Partial<Pick<Level, 'ballSpeed'>>,
   levelIndex: number,
   score = 0,
   lives = initialLives,
@@ -81,6 +51,7 @@ export function createGameState(
   return {
     levelId: level.id,
     levelIndex,
+    ballSpeed: level.ballSpeed ?? defaultBallSpeed,
     ball: createBall(BOARD_WIDTH / 2),
     paddle: { x: BOARD_WIDTH / 2 },
     bricks: createBricks(level.pattern),
@@ -88,6 +59,7 @@ export function createGameState(
     lives,
     roundScore: score,
     roundLives: lives,
+    elapsedMs: 0,
     status: 'ready',
   }
 }
@@ -110,10 +82,16 @@ export function movePaddleBy(state: GameState, direction: -1 | 1): GameState {
 
 export function launchGame(state: GameState): GameState {
   if (state.status === 'ready') {
+    const horizontalSpeed = state.ballSpeed * 0.25
+
     return {
       ...state,
       status: 'running',
-      ball: { ...state.ball, vx: 3.2, vy: -4.2 },
+      ball: {
+        ...state.ball,
+        vx: horizontalSpeed,
+        vy: -Math.sqrt(state.ballSpeed ** 2 - horizontalSpeed ** 2),
+      },
     }
   }
   if (state.status === 'paused') return { ...state, status: 'running' }
@@ -128,76 +106,6 @@ export function togglePause(state: GameState): GameState {
   return state
 }
 
-function overlapsBrick(ball: Ball, brick: Brick): boolean {
-  const nearestX = Math.max(brick.x, Math.min(ball.x, brick.x + brick.width))
-  const nearestY = Math.max(brick.y, Math.min(ball.y, brick.y + brick.height))
-  const dx = ball.x - nearestX
-  const dy = ball.y - nearestY
-
-  return dx * dx + dy * dy <= ball.radius * ball.radius
-}
-
-export function advanceGame(state: GameState, totalLevels = 3): GameState {
-  if (state.status !== 'running') return state
-
-  let ball = { ...state.ball, x: state.ball.x + state.ball.vx, y: state.ball.y + state.ball.vy }
-  if (ball.x - ball.radius <= 0) ball = { ...ball, x: ball.radius, vx: Math.abs(ball.vx) }
-  if (ball.x + ball.radius >= BOARD_WIDTH) {
-    ball = { ...ball, x: BOARD_WIDTH - ball.radius, vx: -Math.abs(ball.vx) }
-  }
-  if (ball.y - ball.radius <= 0) ball = { ...ball, y: ball.radius, vy: Math.abs(ball.vy) }
-
-  if (ball.y - ball.radius > BOARD_HEIGHT) {
-    const lives = Math.max(0, state.lives - 1)
-
-    return {
-      ...state,
-      ball: createBall(state.paddle.x),
-      lives,
-      status: lives === 0 ? 'lost' : 'ready',
-    }
-  }
-
-  const paddleLeft = state.paddle.x - PADDLE_WIDTH / 2
-  const paddleRight = state.paddle.x + PADDLE_WIDTH / 2
-  if (
-    ball.vy > 0
-    && ball.y + ball.radius >= PADDLE_Y
-    && ball.y - ball.radius <= PADDLE_Y + PADDLE_HEIGHT
-    && ball.x >= paddleLeft - ball.radius
-    && ball.x <= paddleRight + ball.radius
-  ) {
-    const offset = (ball.x - state.paddle.x) / (PADDLE_WIDTH / 2)
-    ball = {
-      ...ball,
-      y: PADDLE_Y - ball.radius,
-      vx: offset * 4.5,
-      vy: -Math.abs(ball.vy),
-    }
-  }
-
-  const hitIndex = state.bricks.findIndex((brick) => brick.active && overlapsBrick(ball, brick))
-  let bricks = state.bricks
-  let score = state.score
-  if (hitIndex >= 0) {
-    const hitBrick = state.bricks[hitIndex]
-    const hitFromSide = state.ball.x + state.ball.radius <= hitBrick.x
-      || state.ball.x - state.ball.radius >= hitBrick.x + hitBrick.width
-    ball = hitFromSide
-      ? { ...ball, vx: -ball.vx }
-      : { ...ball, vy: -ball.vy }
-    bricks = state.bricks.map((brick, index) => index === hitIndex ? { ...brick, active: false } : brick)
-    score += 10
-  }
-
-  const remainingBricks = bricks.some((brick) => brick.active)
-  const status: GameStatus = !remainingBricks
-    ? state.levelIndex >= totalLevels - 1 ? 'won' : 'level-complete'
-    : 'running'
-
-  return { ...state, ball, bricks, score, status }
-}
-
-export function restartRound(state: GameState, level: Pick<Level, 'id' | 'pattern'>): GameState {
+export function restartRound(state: GameState, level: Pick<Level, 'id' | 'pattern'> & Partial<Pick<Level, 'ballSpeed'>>): GameState {
   return createGameState(level, state.levelIndex, state.roundScore, state.roundLives)
 }
