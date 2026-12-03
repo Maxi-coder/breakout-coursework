@@ -1,5 +1,4 @@
 import type { ButtonHTMLAttributes, MouseEventHandler, ReactNode } from 'react'
-import './GameButton.css'
 
 export type GameButtonVariant = 'primary' | 'secondary'
 

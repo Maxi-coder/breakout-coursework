@@ -1,4 +1,6 @@
-export { GameButton } from './components/GameButton/GameButton'
-export type { GameButtonProps, GameButtonVariant } from './components/GameButton/GameButton'
-export { StatusStat } from './components/StatusStat/StatusStat'
-export type { StatusStatProps } from './components/StatusStat/StatusStat'
+import './styles.css'
+
+export { GameButton } from './components/GameButton'
+export type { GameButtonProps, GameButtonVariant } from './components/GameButton'
+export { StatusStat } from './components/StatusStat'
+export type { StatusStatProps } from './components/StatusStat'

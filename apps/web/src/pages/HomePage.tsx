@@ -1,9 +1,8 @@
 import { GameButton } from '@breakout/ui-components'
 import { Link, useNavigate } from 'react-router-dom'
 
-import GameBoardPreview from '../../components/GameBoardPreview/GameBoardPreview'
-import { levels } from '../../data/levels'
-import './HomePage.css'
+import GameBoardPreview from '../components/GameBoardPreview'
+import { levels } from '../data/levels'
 
 export default function HomePage() {
   const navigate = useNavigate()

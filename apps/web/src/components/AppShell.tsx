@@ -1,5 +1,4 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import './AppShell.css'
 
 export default function AppShell() {
   return (

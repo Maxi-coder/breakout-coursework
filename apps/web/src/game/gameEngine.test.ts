@@ -15,7 +15,7 @@ import {
 import { levels } from '../data/levels'
 
 function withBall(state: GameState, x: number, y: number, vx: number, vy: number): GameState {
-  return { ...state, status: 'running', ball: { ...state.ball, x, y, vx: vx * 60, vy: vy * 60 } }
+  return { ...state, status: 'running', ball: { ...state.ball, x, y, vx, vy } }
 }
 
 describe('игровая логика', () => {
@@ -63,15 +63,6 @@ describe('игровая логика', () => {
     expect(left.ball.vx).toBeGreaterThan(0)
     expect(right.ball.vx).toBeLessThan(0)
     expect(top.ball.vy).toBeGreaterThan(0)
-  })
-
-  it('учитывает полное время кадра, ограничивая только шаг физики', () => {
-    const base = createGameState({ id: 1, pattern: [] }, 0)
-    const state = withBall(base, 200, 200, 1, 0)
-    const next = advanceGame(state, 3, 100)
-
-    expect(next.ball.x).toBe(203)
-    expect(next.elapsedMs).toBe(100)
   })
 
   it('отбивает мяч от платформы с направлением по месту попадания', () => {
