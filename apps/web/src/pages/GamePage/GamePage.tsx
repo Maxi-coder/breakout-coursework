@@ -1,62 +1,68 @@
 import { GameButton, StatusStat } from '@breakout/ui-components'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
-import GameBoard from '../components/GameBoard'
-import { getLevel, levels } from '../data/levels'
-import {
-  advanceGame,
-  createGameState,
-  launchGame,
-  movePaddle,
-  movePaddleBy,
-  restartRound,
-  togglePause,
-  type GameState,
-} from '../game/gameEngine'
+import GameBoard from '../../components/GameBoard/GameBoard'
+import { getLevel, levels } from '../../data/levels'
+import { advanceGame, createGameState, launchGame, movePaddle, movePaddleBy, restartRound, togglePause } from '../../game/gameEngine'
+import { getGameAction } from '../../game/input'
+import { formatDuration, readGameResults, saveGameResult, type GameResult } from '../../game/statistics'
+import type { GameState } from '../../game/types'
+import { useGameLoop } from '../../game/useGameLoop'
+import './GamePage.css'
 
 export default function GamePage() {
   const [searchParams] = useSearchParams()
   const requestedLevel = getLevel(searchParams.get('levelId') ?? undefined) ?? levels[0]
   const requestedIndex = Math.max(0, levels.findIndex((level) => level.id === requestedLevel.id))
   const [game, setGame] = useState<GameState>(() => createGameState(requestedLevel, requestedIndex))
+  const [results, setResults] = useState(readGameResults)
+  const lastRecordedGame = useRef<GameState | null>(null)
   const activeLevel = levels[game.levelIndex] ?? levels[0]
   const isRunning = game.status === 'running'
+  const updateGame = useCallback((deltaMs: number) => {
+    setGame((current) => advanceGame(current, levels.length, deltaMs))
+  }, [])
 
-  useEffect(() => {
-    if (!isRunning) return
-
-    let frameId = 0
-    const tick = () => {
-      setGame((current) => advanceGame(current, levels.length))
-      frameId = window.requestAnimationFrame(tick)
-    }
-
-    frameId = window.requestAnimationFrame(tick)
-
-    return () => window.cancelAnimationFrame(frameId)
-  }, [isRunning])
+  useGameLoop(isRunning, updateGame)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') {
-        event.preventDefault()
-        setGame((current) => movePaddleBy(current, -1))
-      } else if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') {
-        event.preventDefault()
-        setGame((current) => movePaddleBy(current, 1))
-      } else if (event.key === ' ' || event.key === 'Spacebar') {
-        event.preventDefault()
-        setGame((current) => current.status === 'ready' ? launchGame(current) : togglePause(current))
-      } else if (event.key.toLowerCase() === 'r') {
-        setGame((current) => restartRound(current, levels[current.levelIndex] ?? levels[0]))
-      }
+      const target = event.target
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
+
+      const action = getGameAction(event.key)
+      if (!action) return
+      if (action === 'toggle' && target instanceof HTMLElement && ['BUTTON', 'A'].includes(target.tagName)) return
+      event.preventDefault()
+
+      if (action === 'left') setGame((current) => movePaddleBy(current, -1))
+      if (action === 'right') setGame((current) => movePaddleBy(current, 1))
+      if (action === 'toggle') setGame((current) => current.status === 'ready' ? launchGame(current) : togglePause(current))
+      if (action === 'restart') setGame((current) => restartRound(current, levels[current.levelIndex] ?? levels[0]))
     }
 
     window.addEventListener('keydown', handleKeyDown)
 
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
+
+  useEffect(() => {
+    if (game.status !== 'level-complete' && game.status !== 'won' && game.status !== 'lost') return
+    if (lastRecordedGame.current === game) return
+
+    lastRecordedGame.current = game
+    const result: GameResult = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      levelId: game.levelId,
+      levelName: activeLevel.name,
+      score: game.score,
+      durationMs: game.elapsedMs,
+      outcome: game.status === 'level-complete' ? 'completed' : game.status,
+      savedAt: new Date().toISOString(),
+    }
+    setResults(saveGameResult(result))
+  }, [activeLevel.name, game])
 
   function startNextLevel() {
     setGame((current) => {
@@ -78,7 +84,7 @@ export default function GamePage() {
         <section aria-labelledby="game-level-title" className="game-panel">
           <div className="game-panel__heading">
             <div>
-              <p className="eyebrow">{activeLevel.difficulty}</p>
+              <p className="eyebrow">{activeLevel.difficulty} · скорость {activeLevel.ballSpeed} ед./с</p>
               <h2 id="game-level-title">{activeLevel.name}</h2>
             </div>
             <span className="round-label">Раунд {String(game.levelIndex + 1).padStart(2, '0')}</span>
@@ -103,9 +109,25 @@ export default function GamePage() {
             <StatusStat label="Счёт" value={String(game.score).padStart(3, '0')} />
             <StatusStat label="Попытки" value={String(game.lives).padStart(2, '0')} />
             <StatusStat label="Уровень" value={`${game.levelIndex + 1} / ${levels.length}`} />
+            <StatusStat label="Время" value={formatDuration(game.elapsedMs)} />
           </section>
           <p className="game-sidebar__description">{activeLevel.description}</p>
           <Link to={`/levels/${activeLevel.id}`}>Об уровне</Link>
+          <section aria-labelledby="game-history-title" className="game-history">
+            <h3 id="game-history-title">Последние результаты</h3>
+            {results.length === 0 ? (
+              <p className="game-history__empty">Завершённые раунды появятся здесь.</p>
+            ) : (
+              <ol className="game-history__list">
+                {results.slice(0, 5).map((result) => (
+                  <li key={result.id}>
+                    <span>{result.levelName} · {result.outcome === 'lost' ? 'поражение' : result.outcome === 'won' ? 'победа' : 'пройден'}</span>
+                    <strong>{result.score} очков · {formatDuration(result.durationMs)}</strong>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
         </aside>
       </div>
     </div>

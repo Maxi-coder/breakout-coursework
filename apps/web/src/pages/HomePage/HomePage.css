@@ -1,0 +1,21 @@
+.home-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr); align-items: center; gap: 48px; margin: 4px 0 54px; }
+.home-hero__copy h1 { max-width: 520px; }
+.home-intro { margin: 0; color: #4b5850; font-size: 17px; }
+.home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin: 28px 0 0; }
+.featured-level { border: 1px solid var(--color-border); border-radius: 3px; padding: 20px; background: var(--color-paper); }
+.featured-level__heading, .level-list__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.featured-level__heading { margin-bottom: 18px; }
+.featured-level__heading h2 { font-size: 18px; }
+.featured-level__heading .eyebrow { margin-bottom: 4px; }
+.difficulty-tag, .round-label { display: inline-flex; align-items: center; min-height: 25px; border: 1px solid #d3dfcf; border-radius: 2px; padding: 3px 8px; color: #3b6349; background: #f1f6ec; font-size: 12px; white-space: nowrap; }
+.home-page > section[aria-labelledby="levels-title"] h2 { margin-bottom: 14px; }
+.level-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.level-list li a { display: block; height: 100%; border: 1px solid var(--color-border); border-radius: 3px; padding: 16px; background: var(--color-paper); color: var(--color-ink); text-decoration: none; }
+.level-list li a:hover { border-color: #94ad9a; }
+.level-list__heading { margin-bottom: 12px; }
+.level-list__description { display: block; color: var(--color-muted); font-size: 14px; line-height: 1.5; }
+
+@media (max-width: 600px) {
+  .home-hero { grid-template-columns: 1fr; gap: 22px; margin-bottom: 40px; }
+  .level-list { grid-template-columns: 1fr; }
+}
