@@ -1,5 +1,3 @@
-import './StatusStat.css'
-
 export type StatusStatProps = {
   label: string
   value: string | number

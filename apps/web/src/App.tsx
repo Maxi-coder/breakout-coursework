@@ -1,10 +1,10 @@
 import { Route, Routes } from 'react-router-dom'
 
-import AppShell from './components/AppShell/AppShell'
-import GamePage from './pages/GamePage/GamePage'
-import HomePage from './pages/HomePage/HomePage'
-import LevelPage from './pages/LevelPage/LevelPage'
-import NotFoundPage from './pages/NotFoundPage/NotFoundPage'
+import AppShell from './components/AppShell'
+import GamePage from './pages/GamePage'
+import HomePage from './pages/HomePage'
+import LevelPage from './pages/LevelPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   return (

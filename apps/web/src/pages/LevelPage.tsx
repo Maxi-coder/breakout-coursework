@@ -1,8 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 
-import GameBoardPreview from '../../components/GameBoardPreview/GameBoardPreview'
-import { getLevel } from '../../data/levels'
-import './LevelPage.css'
+import GameBoardPreview from '../components/GameBoardPreview'
+import { getLevel } from '../data/levels'
 
 export default function LevelPage() {
   const { levelId } = useParams()
@@ -25,7 +24,6 @@ export default function LevelPage() {
           <p className="eyebrow">{level.difficulty}</p>
           <h1>{level.name}</h1>
           <p>{level.description}</p>
-          <p className="level-detail__speed">Скорость мяча: {level.ballSpeed} ед./с</p>
           <Link className="game-button" to={`/game?levelId=${level.id}`}>Играть на этом уровне</Link>
         </section>
         <section className="level-preview" aria-labelledby="level-preview-title">
